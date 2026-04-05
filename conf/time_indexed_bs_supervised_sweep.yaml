@@ -1,0 +1,59 @@
+seed: 42
+device: auto
+spot: 100.0
+strike: 100.0
+maturity: 1.0
+
+outer_mu: 0.0
+outer_v0: 0.04
+outer_kappa: 1.5
+outer_theta: 0.04
+outer_vol_of_vol: 0.5
+outer_rho: -0.7
+
+market_kappa: 1.8
+market_theta: 0.04
+market_vol_of_vol: 0.5
+market_rho: -0.7
+
+bs_reference_vol: 0.2
+annual_hedge_frequency: 52
+
+architectures:
+  - [64, 64]
+  - [64, 64, 64]
+  - [64, 64, 64, 64]
+  - [128, 128]
+  - [128, 128, 128]
+  - [128, 128, 128, 128]
+  - [256, 256]
+
+train_paths: 4096
+val_paths: 4096
+holdout_paths: 16384
+
+train_iterations: 2000
+learning_rate: 0.005
+validate_every: 5
+early_stopping_patience: 20
+early_stopping_min_delta: 0.000001
+early_stopping_warmup: 25
+lr_decay_factor: 0.5
+lr_patience: 6
+min_learning_rate: 0.00001
+max_grad_norm: 2.0
+verbose: false
+
+train_seed_offset: 1000
+val_seed_offset: 2000
+holdout_seed_offset: 3000
+
+mlflow_experiment_name: time_indexed_bs_supervised_sweep
+mlflow_tracking_uri: null
+mlflow_run_name: null
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}

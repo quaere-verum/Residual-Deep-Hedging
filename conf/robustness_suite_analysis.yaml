@@ -1,0 +1,12 @@
+architecture_run_dirs: []
+seed_run_dirs: []
+ablation_run_dirs: []
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: outputs/multirun/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}

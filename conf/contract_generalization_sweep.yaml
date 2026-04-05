@@ -1,0 +1,44 @@
+python_executable: .venv/Scripts/python.exe
+
+mse_config_name: european_put_mvp_final_mse
+entropic_config_name: european_put_mvp_final_entropic
+
+baseline:
+  label: T0p25_K100
+  strike: 100.0
+  maturity: 0.25
+  existing_run_dirs:
+    mse: outputs/final_mse_arch_64x4/2026-04-01/20-58-28
+    entropic: outputs/rerun_final_entropic_arch_64x4/2026-04-02/21-48-51
+  existing_analysis_dirs:
+    mse: outputs/final_mse_residual_mapping_seed42_64x4/2026-04-02/00-45-06
+    entropic: outputs/rerun_final_entropic_residual_mapping_64x4/2026-04-03/09-59-50
+
+contracts:
+  - label: T0p25_K85
+    strike: 85.0
+    maturity: 0.25
+  - label: T0p25_K115
+    strike: 115.0
+    maturity: 0.25
+  - label: T1p00_K85
+    strike: 85.0
+    maturity: 1.0
+  - label: T1p00_K100
+    strike: 100.0
+    maturity: 1.0
+  - label: T1p00_K115
+    strike: 115.0
+    maturity: 1.0
+
+delta_bucket_edges: [-1.0, -0.8, -0.6, -0.4, -0.2, 0.0]
+vega_num_buckets: 5
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: outputs/multirun/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}

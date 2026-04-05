@@ -1,0 +1,80 @@
+seed: 42
+device: cpu
+spot: 100.0
+strike: 100.0
+maturity: 0.25
+
+outer_mu: 0.0
+outer_v0: 0.04
+outer_kappa: 1.5
+outer_theta: 0.04
+outer_vol_of_vol: 0.5
+outer_rho: -0.7
+
+market_kappa: 1.8
+market_theta: 0.04
+market_vol_of_vol: 0.5
+market_rho: -0.7
+
+bs_reference_vol: 0.2
+risk_free_rate: 0.0
+transaction_cost_rate: 0.001
+max_abs_position: 2.0
+annual_hedge_frequency: 252
+bs_observation_mode: market_implied
+
+hidden_sizes: [64, 64, 64, 64]
+include_bs_greeks: true
+deep_policy_architecture: shared
+deep_include_inventory: true
+deep_include_implied_vol_feature: true
+residual_include_inventory: true
+residual_include_implied_vol_feature: true
+deep_init_checkpoint_path: null
+deep_volatility_feature: none
+residual_volatility_feature: none
+deep_pretraining_target: bs_delta
+deep_pretraining_iterations: 0
+deep_pretraining_batch_size: 4096
+deep_pretraining_val_batch_size: 16384
+deep_pretraining_learning_rate: 0.001
+deep_pretraining_inventory_uniform_bound: 2.0
+
+train_iterations: 1000
+train_batch_size: 4096
+val_batch_size: 16384
+eval_batch_size: 8192
+learning_rate: 0.001
+objective: entropic
+risk_aversion: 1.0
+
+validate_every: 10
+early_stopping_patience: 12
+early_stopping_min_delta: 0.0001
+early_stopping_warmup: 60
+post_pretraining_scheduler_warmup_iterations: 50
+post_pretraining_checkpoint_warmup_iterations: 0
+post_pretraining_reload_best_checkpoint_on_lr_drop: true
+lr_decay_factor: 0.5
+lr_patience: 6
+min_learning_rate: 0.00001
+max_grad_norm: 2.0
+crn_refresh_freq: 1
+verbose: false
+
+reevaluation_num_batches: 12
+reevaluation_batch_size: 8192
+reevaluation_seed_offset: 20000
+
+mlflow_experiment_name: european_put_mvp_final_entropic
+mlflow_tracking_uri: null
+mlflow_run_name: null
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: outputs/multirun/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}

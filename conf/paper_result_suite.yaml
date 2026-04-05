@@ -1,0 +1,59 @@
+python_executable: .venv/Scripts/python.exe
+
+mse_config_name: european_put_mvp_final_mse
+entropic_config_name: european_put_mvp_final_entropic
+
+main_strike: 100.0
+main_maturity: 0.25
+
+architectures:
+  - [32, 32]
+  - [64, 64]
+  - [128, 128]
+  - [64, 64, 64]
+  - [64, 64, 64, 64]
+  - [64, 64, 64, 64, 64]
+main_architecture: [64, 64, 64, 64]
+seed_sweep: [42, 43, 44, 45, 46]
+
+transaction_costs: [0.001, 0.005]
+bs_observation_modes:
+  - market_implied
+  - constant_initial_implied_vol
+
+product_maturities: [0.25, 1.0]
+product_strikes: [85.0, 100.0, 115.0]
+
+delta_bucket_edges: [-1.0, -0.8, -0.6, -0.4, -0.2, 0.0]
+vega_num_buckets: 5
+
+smoke_enabled: false
+smoke_architectures:
+  - [64, 64]
+  - [64, 64, 64, 64]
+smoke_seed_sweep: [42, 43]
+smoke_transaction_costs: [0.001, 0.005]
+smoke_bs_observation_modes:
+  - market_implied
+  - constant_initial_implied_vol
+smoke_product_maturities: [0.25]
+smoke_product_strikes: [100.0, 115.0]
+smoke_train_iterations: 4
+smoke_train_batch_size: 64
+smoke_val_batch_size: 128
+smoke_eval_batch_size: 128
+smoke_validate_every: 2
+smoke_early_stopping_patience: 3
+smoke_early_stopping_warmup: 2
+smoke_lr_patience: 2
+smoke_reevaluation_num_batches: 1
+smoke_reevaluation_batch_size: 256
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: outputs/multirun/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}
