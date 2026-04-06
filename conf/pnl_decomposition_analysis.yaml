@@ -1,6 +1,8 @@
 weekly_suite_dir: ""
 device: source
 policies: [bs_delta, deep, residual]
+delta_bucket_edges: [-1.0, -0.8, -0.6, -0.4, -0.2, 0.0]
+tail_probability: 0.05
 
 hydra:
   job:

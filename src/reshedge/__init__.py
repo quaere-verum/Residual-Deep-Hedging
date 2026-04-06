@@ -27,6 +27,7 @@ from reshedge.pricing.black_scholes import (
 )
 from reshedge.pricing.heston import HestonPricer, HestonPricingParameters
 from reshedge.products.european_put import EuropeanPut
+from reshedge.products.european_put_spread import EuropeanPutSpread
 from reshedge.simulation.simulation_grid import SimulationGrid
 from reshedge.simulation.simulation_result import SimulationResult
 from reshedge.surfaces.heston_surface import HestonSurfaceGenerator
@@ -57,6 +58,7 @@ __all__ = [
     "EntropicRisk",
     "evaluate_policy",
     "EuropeanPut",
+    "EuropeanPutSpread",
     "HedgeMetrics",
     "HedgeResult",
     "HedgingEngine",
