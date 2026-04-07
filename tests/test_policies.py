@@ -84,6 +84,24 @@ class TestStateFeatureBuilder(unittest.TestCase):
         )
         torch.testing.assert_close(features, expected)
 
+    def test_can_include_barrier_alive_flag(self) -> None:
+        builder = StateFeatureBuilder(
+            strike=100.0,
+            maturity=1.0,
+            include_log_moneyness=False,
+            include_time_to_maturity=False,
+            include_inventory=False,
+            include_barrier_alive=True,
+        )
+        state = SimulationState(
+            spot=torch.tensor([100.0, 105.0]),
+            barrier_alive=torch.tensor([1.0, 0.0]),
+        )
+
+        features = builder.build(state)
+
+        torch.testing.assert_close(features, torch.tensor([[1.0], [0.0]]))
+
 
 class TestPolicies(unittest.TestCase):
     def setUp(self) -> None:

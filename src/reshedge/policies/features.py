@@ -33,6 +33,7 @@ class StateFeatureBuilder(torch.nn.Module):
         include_log_moneyness: bool = True,
         include_time_to_maturity: bool = True,
         include_inventory: bool = True,
+        include_barrier_alive: bool = False,
         volatility_feature: VolatilityFeature = "none",
         bs_observables: tuple[BSObservable, ...] = (),
         dtype: torch.dtype = torch.float32,
@@ -60,6 +61,7 @@ class StateFeatureBuilder(torch.nn.Module):
         self.include_log_moneyness = include_log_moneyness
         self.include_time_to_maturity = include_time_to_maturity
         self.include_inventory = include_inventory
+        self.include_barrier_alive = include_barrier_alive
         self.volatility_feature = volatility_feature
         self.bs_observables = bs_observables
 
@@ -68,6 +70,7 @@ class StateFeatureBuilder(torch.nn.Module):
             int(self.include_log_moneyness)
             + int(self.include_time_to_maturity)
             + int(self.include_inventory)
+            + int(self.include_barrier_alive)
             + int(self.volatility_feature != "none")
             + len(self.bs_observables)
         )
@@ -101,6 +104,14 @@ class StateFeatureBuilder(torch.nn.Module):
                 else state.inventory.to(device=spot.device, dtype=spot.dtype)
             )
             features.append(inventory.unsqueeze(-1))
+
+        if self.include_barrier_alive:
+            if state.barrier_alive is None:
+                raise RuntimeError(
+                    "state.barrier_alive is required when include_barrier_alive=True."
+                )
+            barrier_alive = state.barrier_alive.to(device=spot.device, dtype=spot.dtype)
+            features.append(barrier_alive.unsqueeze(-1))
 
         volatility_proxy = self.volatility_proxy(state)
         if volatility_proxy is not None:

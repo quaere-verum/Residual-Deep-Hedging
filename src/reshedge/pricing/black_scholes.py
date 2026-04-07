@@ -265,6 +265,160 @@ class BlackScholesPricer(InnerPricer):
             ),
         )
 
+    def down_and_out_put_price(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None = None,
+    ) -> Tensor:
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            self._resolve_barrier_inputs(
+                spot=spot,
+                strike=strike,
+                barrier=barrier,
+                time_to_maturity=time_to_maturity,
+                volatility=volatility,
+            )
+        )
+        return self._down_and_out_put_price_from_resolved_inputs(
+            spot=spot_tensor,
+            strike=strike_tensor,
+            barrier=barrier_tensor,
+            tau=tau_tensor,
+            volatility=vol_tensor,
+        )
+
+    def down_and_out_put_delta(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None = None,
+    ) -> Tensor:
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            self._resolve_barrier_inputs(
+                spot=spot,
+                strike=strike,
+                barrier=barrier,
+                time_to_maturity=time_to_maturity,
+                volatility=volatility,
+            )
+        )
+        return self._down_and_out_put_delta_from_resolved_inputs(
+            spot=spot_tensor,
+            strike=strike_tensor,
+            barrier=barrier_tensor,
+            tau=tau_tensor,
+            volatility=vol_tensor,
+        )
+
+    def down_and_out_put_gamma(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None = None,
+    ) -> Tensor:
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            self._resolve_barrier_inputs(
+                spot=spot,
+                strike=strike,
+                barrier=barrier,
+                time_to_maturity=time_to_maturity,
+                volatility=volatility,
+            )
+        )
+        return self._down_and_out_put_gamma_from_resolved_inputs(
+            spot=spot_tensor,
+            strike=strike_tensor,
+            barrier=barrier_tensor,
+            tau=tau_tensor,
+            volatility=vol_tensor,
+        )
+
+    def down_and_out_put_vega(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None = None,
+    ) -> Tensor:
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            self._resolve_barrier_inputs(
+                spot=spot,
+                strike=strike,
+                barrier=barrier,
+                time_to_maturity=time_to_maturity,
+                volatility=volatility,
+            )
+        )
+        return self._down_and_out_put_vega_from_resolved_inputs(
+            spot=spot_tensor,
+            strike=strike_tensor,
+            barrier=barrier_tensor,
+            tau=tau_tensor,
+            volatility=vol_tensor,
+        )
+
+    def down_and_out_put_observables(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None = None,
+    ) -> BlackScholesPutObservables:
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            self._resolve_barrier_inputs(
+                spot=spot,
+                strike=strike,
+                barrier=barrier,
+                time_to_maturity=time_to_maturity,
+                volatility=volatility,
+            )
+        )
+        return BlackScholesPutObservables(
+            implied_vol=vol_tensor,
+            price=self._down_and_out_put_price_from_resolved_inputs(
+                spot=spot_tensor,
+                strike=strike_tensor,
+                barrier=barrier_tensor,
+                tau=tau_tensor,
+                volatility=vol_tensor,
+            ),
+            delta=self._down_and_out_put_delta_from_resolved_inputs(
+                spot=spot_tensor,
+                strike=strike_tensor,
+                barrier=barrier_tensor,
+                tau=tau_tensor,
+                volatility=vol_tensor,
+            ),
+            gamma=self._down_and_out_put_gamma_from_resolved_inputs(
+                spot=spot_tensor,
+                strike=strike_tensor,
+                barrier=barrier_tensor,
+                tau=tau_tensor,
+                volatility=vol_tensor,
+            ),
+            vega=self._down_and_out_put_vega_from_resolved_inputs(
+                spot=spot_tensor,
+                strike=strike_tensor,
+                barrier=barrier_tensor,
+                tau=tau_tensor,
+                volatility=vol_tensor,
+            ),
+        )
+
     def implied_volatility_from_price(
         self,
         *,
@@ -417,6 +571,39 @@ class BlackScholesPricer(InnerPricer):
             0.5 * (low + high),
         )
         return implied_vol
+
+    def _resolve_barrier_inputs(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor | float,
+        barrier: Tensor | float,
+        time_to_maturity: Tensor,
+        volatility: Tensor | float | None,
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
+        spot_tensor, strike_tensor, tau_tensor, vol_tensor = self._resolve_inputs(
+            spot=spot,
+            strike=strike,
+            time_to_maturity=time_to_maturity,
+            volatility=volatility,
+        )
+        barrier_tensor = _as_tensor(barrier, reference=spot_tensor)
+        if torch.any(barrier_tensor <= 0.0):
+            raise ValueError("barrier must be strictly positive.")
+        spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor = (
+            torch.broadcast_tensors(
+                spot_tensor,
+                strike_tensor,
+                barrier_tensor,
+                tau_tensor,
+                vol_tensor,
+            )
+        )
+        if torch.any(barrier_tensor >= strike_tensor):
+            raise ValueError(
+                "down-and-out put formulas currently require barrier < strike."
+            )
+        return spot_tensor, strike_tensor, barrier_tensor, tau_tensor, vol_tensor
 
     def _discounted_spot_and_strike(
         self,
@@ -637,6 +824,281 @@ class BlackScholesPricer(InnerPricer):
                 * sqrt_tau
             )
         return result
+
+    def _down_and_out_put_price_from_resolved_inputs(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        result = torch.zeros_like(spot)
+        alive = spot > barrier
+        expired_alive = (tau <= 0.0) & alive
+        if torch.any(expired_alive):
+            result[expired_alive] = torch.relu(
+                strike[expired_alive] - spot[expired_alive]
+            )
+
+        continuous_active = (tau > 0.0) & alive & (volatility > 0.0)
+        if torch.any(continuous_active):
+            vanilla_price = self._put_price_from_resolved_inputs(
+                spot=spot[continuous_active],
+                strike=strike[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            knocked_in_low = self._down_and_out_put_low_region_terms(
+                spot=spot[continuous_active],
+                strike=strike[continuous_active],
+                barrier=barrier[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            reflected_spot = barrier[continuous_active].square() / spot[continuous_active]
+            reflected_price = self._put_price_from_resolved_inputs(
+                spot=reflected_spot,
+                strike=strike[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            reflected_low = self._down_and_out_put_low_region_terms(
+                spot=reflected_spot,
+                strike=strike[continuous_active],
+                barrier=barrier[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            scale = self._down_and_out_put_reflection_scale(
+                spot=spot[continuous_active],
+                barrier=barrier[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            result[continuous_active] = (
+                vanilla_price - knocked_in_low - scale * (reflected_price - reflected_low)
+            ).clamp_min(0.0)
+
+        deterministic_active = (tau > 0.0) & alive & (volatility <= 0.0)
+        if torch.any(deterministic_active):
+            result[deterministic_active] = self._down_and_out_put_deterministic_price(
+                spot=spot[deterministic_active],
+                strike=strike[deterministic_active],
+                barrier=barrier[deterministic_active],
+                tau=tau[deterministic_active],
+            )
+        return result
+
+    def _down_and_out_put_delta_from_resolved_inputs(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        result = torch.zeros_like(spot)
+        alive = spot > barrier
+        expired_alive = (tau <= 0.0) & alive
+        if torch.any(expired_alive):
+            result[expired_alive] = -(
+                spot[expired_alive] < strike[expired_alive]
+            ).to(spot.dtype)
+
+        continuous_active = (tau > 0.0) & alive & (volatility > 0.0)
+        if torch.any(continuous_active):
+            active_spot = spot[continuous_active]
+            active_eps = (1e-3 * active_spot.abs()).clamp_min(1e-3)
+            price_up = self._down_and_out_put_price_from_resolved_inputs(
+                spot=active_spot + active_eps,
+                strike=strike[continuous_active],
+                barrier=barrier[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            price_down = self._down_and_out_put_price_from_resolved_inputs(
+                spot=(active_spot - active_eps).clamp_min(
+                    barrier[continuous_active] + 0.5 * active_eps
+                ),
+                strike=strike[continuous_active],
+                barrier=barrier[continuous_active],
+                tau=tau[continuous_active],
+                volatility=volatility[continuous_active],
+            )
+            denominator = (
+                (active_spot + active_eps)
+                - (active_spot - active_eps).clamp_min(
+                    barrier[continuous_active] + 0.5 * active_eps
+                )
+            )
+            result[continuous_active] = (price_up - price_down) / denominator
+
+        deterministic_active = (tau > 0.0) & alive & (volatility <= 0.0)
+        if torch.any(deterministic_active):
+            result[deterministic_active] = self._down_and_out_put_deterministic_delta(
+                spot=spot[deterministic_active],
+                strike=strike[deterministic_active],
+                barrier=barrier[deterministic_active],
+                tau=tau[deterministic_active],
+            )
+        return result
+
+    def _down_and_out_put_gamma_from_resolved_inputs(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        result = torch.zeros_like(spot)
+        continuous_active = (tau > 0.0) & (spot > barrier) & (volatility > 0.0)
+        if not torch.any(continuous_active):
+            return result
+
+        active_spot = spot[continuous_active]
+        active_eps = (2e-3 * active_spot.abs()).clamp_min(2e-3)
+        price_up = self._down_and_out_put_price_from_resolved_inputs(
+            spot=active_spot + active_eps,
+            strike=strike[continuous_active],
+            barrier=barrier[continuous_active],
+            tau=tau[continuous_active],
+            volatility=volatility[continuous_active],
+        )
+        price_mid = self._down_and_out_put_price_from_resolved_inputs(
+            spot=active_spot,
+            strike=strike[continuous_active],
+            barrier=barrier[continuous_active],
+            tau=tau[continuous_active],
+            volatility=volatility[continuous_active],
+        )
+        price_down = self._down_and_out_put_price_from_resolved_inputs(
+            spot=(active_spot - active_eps).clamp_min(
+                barrier[continuous_active] + 0.5 * active_eps
+            ),
+            strike=strike[continuous_active],
+            barrier=barrier[continuous_active],
+            tau=tau[continuous_active],
+            volatility=volatility[continuous_active],
+        )
+        result[continuous_active] = (
+            price_up - 2.0 * price_mid + price_down
+        ) / active_eps.square()
+        return result
+
+    def _down_and_out_put_vega_from_resolved_inputs(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        result = torch.zeros_like(spot)
+        continuous_active = (tau > 0.0) & (spot > barrier) & (volatility > 0.0)
+        if not torch.any(continuous_active):
+            return result
+
+        active_vol = volatility[continuous_active]
+        vol_eps = (1e-4 * active_vol.abs()).clamp_min(1e-4)
+        price_up = self._down_and_out_put_price_from_resolved_inputs(
+            spot=spot[continuous_active],
+            strike=strike[continuous_active],
+            barrier=barrier[continuous_active],
+            tau=tau[continuous_active],
+            volatility=active_vol + vol_eps,
+        )
+        price_down = self._down_and_out_put_price_from_resolved_inputs(
+            spot=spot[continuous_active],
+            strike=strike[continuous_active],
+            barrier=barrier[continuous_active],
+            tau=tau[continuous_active],
+            volatility=(active_vol - vol_eps).clamp_min(1e-6),
+        )
+        denominator = (active_vol + vol_eps) - (active_vol - vol_eps).clamp_min(1e-6)
+        result[continuous_active] = (price_up - price_down) / denominator
+        return result
+
+    def _down_and_out_put_reflection_scale(
+        self,
+        *,
+        spot: Tensor,
+        barrier: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        carry = self.risk_free_rate.to(device=spot.device, dtype=spot.dtype) - self.dividend_yield.to(
+            device=spot.device,
+            dtype=spot.dtype,
+        )
+        pow_exponent = 1.0 - 2.0 * carry / volatility.square()
+        return torch.exp(pow_exponent * torch.log(barrier / spot))
+
+    def _down_and_out_put_low_region_terms(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+        volatility: Tensor,
+    ) -> Tensor:
+        discounted_spot, discounted_strike = self._discounted_spot_and_strike(
+            spot=spot,
+            strike=strike,
+            tau=tau,
+        )
+        d1, d2 = self._d1_d2(
+            spot=spot,
+            strike=barrier,
+            tau=tau,
+            volatility=volatility,
+        )
+        return (
+            discounted_strike * _standard_normal_cdf(-d2)
+            - discounted_spot * _standard_normal_cdf(-d1)
+        )
+
+    def _down_and_out_put_deterministic_price(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+    ) -> Tensor:
+        carry = self.risk_free_rate.to(device=spot.device, dtype=spot.dtype) - self.dividend_yield.to(
+            device=spot.device,
+            dtype=spot.dtype,
+        )
+        forward_spot = spot * torch.exp(carry * tau)
+        survives = (carry >= 0.0) | (forward_spot > barrier)
+        discounted_payoff = torch.exp(
+            -self.risk_free_rate.to(device=spot.device, dtype=spot.dtype) * tau
+        ) * torch.relu(strike - forward_spot)
+        return torch.where(survives, discounted_payoff, torch.zeros_like(discounted_payoff))
+
+    def _down_and_out_put_deterministic_delta(
+        self,
+        *,
+        spot: Tensor,
+        strike: Tensor,
+        barrier: Tensor,
+        tau: Tensor,
+    ) -> Tensor:
+        carry = self.risk_free_rate.to(device=spot.device, dtype=spot.dtype) - self.dividend_yield.to(
+            device=spot.device,
+            dtype=spot.dtype,
+        )
+        forward_spot = spot * torch.exp(carry * tau)
+        survives = (carry >= 0.0) | (forward_spot > barrier)
+        delta = -torch.exp(
+            -self.dividend_yield.to(device=spot.device, dtype=spot.dtype) * tau
+        ) * (forward_spot < strike).to(spot.dtype)
+        return torch.where(survives, delta, torch.zeros_like(delta))
 
     def _option_price_from_contract_terms(
         self,

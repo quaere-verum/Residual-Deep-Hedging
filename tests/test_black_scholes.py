@@ -245,6 +245,69 @@ class TestBlackScholesPricer(unittest.TestCase):
 
         torch.testing.assert_close(implied_vol, volatility, atol=1e-5, rtol=1e-5)
 
+    def test_down_and_out_put_reduces_to_vanilla_when_barrier_is_far_away(self) -> None:
+        pricer = BlackScholesPricer(volatility=0.2)
+        spot = torch.tensor([95.0, 100.0, 105.0])
+        tau = torch.full_like(spot, 0.25)
+
+        vanilla_price = pricer.european_put_price(
+            spot=spot,
+            strike=100.0,
+            time_to_maturity=tau,
+        )
+        barrier_price = pricer.down_and_out_put_price(
+            spot=spot,
+            strike=100.0,
+            barrier=1.0,
+            time_to_maturity=tau,
+        )
+
+        torch.testing.assert_close(barrier_price, vanilla_price, atol=1e-5, rtol=1e-5)
+
+    def test_down_and_out_put_price_vanishes_at_barrier(self) -> None:
+        pricer = BlackScholesPricer(volatility=0.2)
+        spot = torch.tensor([90.0, 90.0001])
+        tau = torch.full_like(spot, 0.25)
+
+        barrier_price = pricer.down_and_out_put_price(
+            spot=spot,
+            strike=100.0,
+            barrier=90.0,
+            time_to_maturity=tau,
+        )
+
+        torch.testing.assert_close(barrier_price[0], torch.tensor(0.0), atol=1e-6, rtol=0.0)
+        self.assertLess(float(barrier_price[1].item()), 1e-3)
+
+    def test_down_and_out_put_delta_matches_manual_finite_difference(self) -> None:
+        pricer = BlackScholesPricer(volatility=0.2)
+        spot = torch.tensor([95.0, 100.0, 110.0])
+        tau = torch.full_like(spot, 0.25)
+        epsilon = torch.tensor([1e-2, 1e-2, 1e-2])
+
+        price_up = pricer.down_and_out_put_price(
+            spot=spot + epsilon,
+            strike=100.0,
+            barrier=90.0,
+            time_to_maturity=tau,
+        )
+        price_down = pricer.down_and_out_put_price(
+            spot=spot - epsilon,
+            strike=100.0,
+            barrier=90.0,
+            time_to_maturity=tau,
+        )
+        fd_delta = (price_up - price_down) / (2.0 * epsilon)
+
+        delta = pricer.down_and_out_put_delta(
+            spot=spot,
+            strike=100.0,
+            barrier=90.0,
+            time_to_maturity=tau,
+        )
+
+        torch.testing.assert_close(delta, fd_delta, atol=2e-3, rtol=2e-2)
+
 
 if __name__ == "__main__":
     unittest.main()

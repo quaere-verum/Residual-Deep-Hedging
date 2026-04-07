@@ -14,19 +14,34 @@ import pandas as pd
 import torch
 from tabulate import tabulate
 
-from european_put_mvp import (
-    ExperimentConfig,
-    _concat_hedge_results,
-    _make_black_scholes_pricer,
-    _make_control_grid,
-    _make_deep_policy,
-    _make_feature_builder,
-    _make_market_pricer,
-    _make_model,
-    _make_risk_measure,
-    _make_state_enricher,
-    _resolve_device,
-)
+try:
+    from european_put_mvp import (
+        ExperimentConfig,
+        _concat_hedge_results,
+        _make_black_scholes_pricer,
+        _make_control_grid,
+        _make_deep_policy,
+        _make_feature_builder,
+        _make_market_pricer,
+        _make_model,
+        _make_risk_measure,
+        _make_state_enricher,
+        _resolve_device,
+    )
+except ModuleNotFoundError:
+    from experiments.european_put_mvp import (
+        ExperimentConfig,
+        _concat_hedge_results,
+        _make_black_scholes_pricer,
+        _make_control_grid,
+        _make_deep_policy,
+        _make_feature_builder,
+        _make_market_pricer,
+        _make_model,
+        _make_risk_measure,
+        _make_state_enricher,
+        _resolve_device,
+    )
 from reshedge import (
     BSDeltaPolicy,
     ConstantHedgePolicy,

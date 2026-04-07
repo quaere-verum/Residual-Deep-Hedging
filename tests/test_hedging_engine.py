@@ -7,6 +7,7 @@ import torch
 from reshedge.execution.hedging_engine import HedgingEngine
 from reshedge.policies.base import HedgePolicy
 from reshedge.policies.bs_delta import BSDeltaPolicy
+from reshedge.products.down_and_out_european_put import DownAndOutEuropeanPut
 from reshedge.products.european_put import EuropeanPut
 from reshedge.simulation.simulation_grid import SimulationGrid
 from reshedge.simulation.simulation_result import SimulationResult
@@ -108,6 +109,32 @@ class TestHedgingEngine(unittest.TestCase):
         torch.testing.assert_close(
             result.benchmark_delta_path,
             torch.tensor([[0.3, 0.3]]),
+        )
+
+    def test_barrier_state_is_visible_after_knockout_and_recovery(self) -> None:
+        def enrich_state(state: SimulationState) -> None:
+            assert state.spot is not None
+            assert state.barrier_alive is not None
+            state.bs_delta = state.barrier_alive.to(dtype=state.spot.dtype)
+            return None
+
+        product = DownAndOutEuropeanPut(maturity=1.0, strike=100.0, barrier=90.0)
+        engine = HedgingEngine(
+            product=product,
+            policy=BSDeltaPolicy(),
+            state_enricher=enrich_state,
+        )
+        engine.bind(SimulationGrid(time_grid=torch.tensor([0.0, 0.5])))
+
+        simulated = SimulationResult(spot=torch.tensor([[100.0, 85.0, 95.0]]))
+
+        result = engine.run(simulated)
+
+        torch.testing.assert_close(result.inventory_path, torch.tensor([[1.0, 0.0, 0.0]]))
+        assert result.benchmark_delta_path is not None
+        torch.testing.assert_close(
+            result.benchmark_delta_path,
+            torch.tensor([[1.0, 0.0]]),
         )
 
 

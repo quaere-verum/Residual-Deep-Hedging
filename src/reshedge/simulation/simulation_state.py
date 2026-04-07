@@ -13,11 +13,13 @@ class SimulationState:
 
     spot: Tensor | None = None
     spot_previous: Tensor | None = None
+    running_min_spot: Tensor | None = None
     variance: Tensor | None = None
     short_rate: Tensor | None = None
     inventory: Tensor | None = None
     log_return: Tensor | None = None
     hidden_state: Tensor | None = None
+    barrier_alive: Tensor | None = None
     bs_implied_vol: Tensor | None = None
     bs_price: Tensor | None = None
     bs_delta: Tensor | None = None

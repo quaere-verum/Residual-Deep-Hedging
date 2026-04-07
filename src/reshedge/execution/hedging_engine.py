@@ -117,6 +117,7 @@ class HedgingEngine:
             dtype=dtype,
         )
         inventory = torch.zeros((batch_size,), device=device, dtype=dtype)
+        running_min_spot = spot_paths[:, 0].clone()
 
         inventory_path = torch.zeros((batch_size, num_events), device=device, dtype=dtype)
         trade_path = torch.zeros((batch_size, num_events), device=device, dtype=dtype)
@@ -138,6 +139,7 @@ class HedgingEngine:
             )
 
             spot_t = spot_paths[:, grid_index]
+            running_min_spot = torch.minimum(running_min_spot, spot_t)
             previous_grid_index = (
                 int(self._decision_indices[decision_idx - 1].item())
                 if decision_idx > 0
@@ -151,6 +153,7 @@ class HedgingEngine:
             state = SimulationState(
                 spot=spot_t,
                 spot_previous=previous_spot,
+                running_min_spot=running_min_spot,
                 variance=(
                     simulated.variance[:, grid_index]
                     if simulated.variance is not None
@@ -172,6 +175,14 @@ class HedgingEngine:
                 t=time_t,
                 t_next=next_time,
             )
+            barrier_level = getattr(self.product, "barrier", None)
+            if barrier_level is not None:
+                barrier_tensor = torch.as_tensor(
+                    barrier_level,
+                    device=device,
+                    dtype=dtype,
+                ).expand_as(spot_t)
+                state.barrier_alive = running_min_spot > barrier_tensor
             if self.state_enricher is not None:
                 maybe_state = self.state_enricher(state)
                 if maybe_state is not None:

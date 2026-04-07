@@ -1,0 +1,33 @@
+source_run_dir: ""
+device: source
+policies: [deep, residual]
+
+deep_checkpoint_path: null
+residual_checkpoint_path: null
+
+learning_rate: 0.0002
+train_iterations: 400
+train_batch_size: null
+val_batch_size: null
+eval_batch_size: null
+validate_every: null
+early_stopping_patience: null
+early_stopping_min_delta: null
+early_stopping_warmup: null
+lr_patience: null
+lr_decay_factor: null
+min_learning_rate: null
+max_grad_norm: null
+reevaluation_num_batches: null
+reevaluation_batch_size: null
+reevaluation_seed_offset: null
+verbose: true
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: outputs/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: outputs/multirun/${hydra.job.name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}

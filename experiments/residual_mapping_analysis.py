@@ -14,16 +14,28 @@ import pandas as pd
 import torch
 from tabulate import tabulate
 
-from european_put_diagnostics import (
-    _load_policy_suite,
-    _load_source_summary,
-    _save_resolved_config,
-)
-from european_put_mvp import (
-    _make_control_grid,
-    _make_model,
-    _resolve_device,
-)
+try:
+    from european_put_diagnostics import (
+        _load_policy_suite,
+        _load_source_summary,
+        _save_resolved_config,
+    )
+    from european_put_mvp import (
+        _make_control_grid,
+        _make_model,
+        _resolve_device,
+    )
+except ModuleNotFoundError:
+    from experiments.european_put_diagnostics import (
+        _load_policy_suite,
+        _load_source_summary,
+        _save_resolved_config,
+    )
+    from experiments.european_put_mvp import (
+        _make_control_grid,
+        _make_model,
+        _resolve_device,
+    )
 from reshedge.policies.features import StateFeatureBuilder
 from reshedge.products.european_put import EuropeanPut
 from reshedge.simulation.simulation_state import SimulationState
@@ -101,6 +113,8 @@ def _feature_names(feature_builder: StateFeatureBuilder) -> list[str]:
         names.append("time_to_maturity")
     if feature_builder.include_inventory:
         names.append("inventory")
+    if feature_builder.include_barrier_alive:
+        names.append("barrier_alive")
     if feature_builder.volatility_feature == "variance":
         names.append("sqrt_variance")
     elif feature_builder.volatility_feature == "realized_vol":
@@ -122,6 +136,7 @@ def _feature_group_specs(feature_names: list[str]) -> dict[str, list[str]]:
 
     local = [name for name in ("log_moneyness", "time_to_maturity") if name in feature_names]
     inventory = [name for name in ("inventory",) if name in feature_names]
+    regime = [name for name in ("barrier_alive",) if name in feature_names]
     market = [
         name
         for name in (
@@ -140,14 +155,16 @@ def _feature_group_specs(feature_names: list[str]) -> dict[str, list[str]]:
         groups["local"] = local
     if inventory:
         groups["inventory"] = inventory
+    if regime:
+        groups["regime"] = regime
     if market:
         groups["market"] = market
-    if local or inventory:
-        groups["state"] = local + inventory
-    if local or market:
-        groups["local+market"] = local + market
-    if inventory or market:
-        groups["inventory+market"] = inventory + market
+    if local or inventory or regime:
+        groups["state"] = local + inventory + regime
+    if local or regime or market:
+        groups["local+market"] = local + regime + market
+    if inventory or regime or market:
+        groups["inventory+market"] = inventory + regime + market
     groups["full"] = list(feature_names)
     return groups
 
